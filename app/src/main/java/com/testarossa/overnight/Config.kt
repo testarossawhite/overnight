@@ -5,7 +5,7 @@ package com.testarossa.overnight
  *
  * DEPLOY STEP (single edit): when the production backend is deployed, set
  * [PRODUCTION_BASE_URL] and [IDENTITY_URL] to that HTTPS domain — the same
- * domain serves /api/*, the wallet identity page, favicon.ico and
+ * domain serves the API routes, the wallet identity page, favicon.ico and
  * /.well-known/assetlinks.json (see server/API.md). Nothing else in the app
  * knows a URL.
  *
