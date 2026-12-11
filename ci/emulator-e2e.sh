@@ -191,7 +191,7 @@ adb shell "screenrecord --time-limit 16 --bit-rate 6000000 /sdcard/overnight-rep
 RECORD_PID=$!
 sleep 1
 tap 'Watch a night' || die "replay button not tappable"
-wait_for 'hourly closes' 20 || die "replay never appeared"
+wait_for 'Hourly closes' 20 || die "replay never appeared"
 sleep 3
 shot 04-replay-midnight
 say "PASS: replay running — clock, staircase, grey line and lamp line"
