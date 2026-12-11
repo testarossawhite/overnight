@@ -352,10 +352,10 @@ fun VerdictScreen(state: UiState, vm: MainViewModel) {
         Gap(30)
         Eyebrow("Too new to have a sleep history", Lamp)
         Gap(10)
-        Text(v.headlineLine, style = MaterialTheme.typography.headlineSmall, color = Cream)
+        Text(Fmt.prose(v.headlineLine), style = MaterialTheme.typography.headlineSmall, color = Cream)
         Gap(14)
         Panel {
-            Text(v.suggested.reason, style = MaterialTheme.typography.bodyLarge, color = Cream)
+            Text(Fmt.prose(v.suggested.reason), style = MaterialTheme.typography.bodyLarge, color = Cream)
             Gap(8)
             Text("Refusing to calibrate is the product working. A line invented from " +
                 "nothing would wake you, or fail to, for no reason anyone could check.",
@@ -381,7 +381,7 @@ fun VerdictScreen(state: UiState, vm: MainViewModel) {
         Text(Fmt.pctBig(stats.dipMedianPct), style = MaterialTheme.typography.displayLarge,
             color = Cream)
         Text(
-            if (state.horizon == 8) v.headlineLine
+            if (state.horizon == 8) Fmt.prose(v.headlineLine)
             else "${stats.n} ${state.horizon}-hour windows in ${v.periodLabel}. " +
                 "The typical one dipped ${Fmt.pct(stats.dipMedianPct)} and ended ${Fmt.pct(stats.endMedianPct)}.",
             style = MaterialTheme.typography.bodyLarge, color = Dim)
@@ -456,7 +456,7 @@ fun VerdictScreen(state: UiState, vm: MainViewModel) {
             if (v.suggested.refused || v.suggested.thresholdPct == null) {
                 Text("No line is offered for this coin.", style = MaterialTheme.typography.bodyLarge, color = Lamp)
                 Gap(6)
-                Text(v.suggested.reason, style = MaterialTheme.typography.bodySmall, color = Dim)
+                Text(Fmt.prose(v.suggested.reason), style = MaterialTheme.typography.bodySmall, color = Dim)
             } else {
                 Row(verticalAlignment = Alignment.Top) {
                     Column(Modifier.weight(1f)) {
@@ -502,7 +502,7 @@ fun VerdictScreen(state: UiState, vm: MainViewModel) {
     Eyebrow("What the nights were like")
     Gap(10)
     v.recoveryLine?.let {
-        Text(it, style = MaterialTheme.typography.bodyLarge, color = Cream); Gap(10)
+        Text(Fmt.prose(it), style = MaterialTheme.typography.bodyLarge, color = Cream); Gap(10)
     }
     stats.recovered?.let { r ->
         Text("Recovery, counted: ${r.count} of ${r.of} deep sleeps were back above −5% by morning.",
@@ -517,7 +517,7 @@ fun VerdictScreen(state: UiState, vm: MainViewModel) {
             style = MaterialTheme.typography.bodyMedium, color = Dim)
         Gap(8)
     }
-    Text(v.confidenceLabel, style = MaterialTheme.typography.bodyMedium, color = Lamp)
+    Text(Fmt.prose(v.confidenceLabel), style = MaterialTheme.typography.bodyMedium, color = Lamp)
     stats.dipped20?.let { d20 ->
         Gap(12)
         Fact("Dipped at least 20%", "${d20.count} of ${stats.n}")
@@ -640,7 +640,7 @@ fun MethodScreen(state: UiState, vm: MainViewModel) {
     Gap(26)
     Eyebrow("The line")
     Gap(8)
-    Text(v.suggested.reason, style = MaterialTheme.typography.bodyMedium, color = Cream)
+    Text(Fmt.prose(v.suggested.reason), style = MaterialTheme.typography.bodyMedium, color = Cream)
 
     Gap(26)
     Eyebrow("Limits, printed")

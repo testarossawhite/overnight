@@ -303,7 +303,7 @@ fun PactScreen(state: UiState, vm: MainViewModel) {
                 .padding(vertical = 6.dp))
     }
     Gap(10)
-    Text(v.suggested.reason, style = MaterialTheme.typography.bodySmall, color = Faint)
+    Text(Fmt.prose(v.suggested.reason), style = MaterialTheme.typography.bodySmall, color = Faint)
 
     Gap(30)
     Eyebrow("One rule, in your own words")
@@ -613,7 +613,7 @@ fun LogScreen(state: UiState, vm: MainViewModel) {
                     "are two different witnesses; both are printed, neither is edited to agree.",
                     style = MaterialTheme.typography.bodySmall, color = Dim)
             } else {
-                Text(morning.headlineLine, style = MaterialTheme.typography.bodyLarge, color = Cream)
+                Text(Fmt.prose(morning.headlineLine), style = MaterialTheme.typography.bodyLarge, color = Cream)
             }
         }
     }

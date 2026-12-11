@@ -101,8 +101,8 @@ for _ in $(seq 1 20); do curl -fsS http://127.0.0.1:8787/api/health >/dev/null 2
 curl -fsS http://127.0.0.1:8787/api/health >/dev/null || die "fixture server never came up"
 say "PASS: dated fixture server up (real backend answers, 2026-12-11)"
 
-swipe_up() { adb shell input swipe 540 1750 540 650 280; sleep 1; }
-swipe_down() { adb shell input swipe 540 650 540 1750 280; sleep 1; }
+swipe_up() { adb shell input swipe 540 1520 540 920 480; sleep 1; }
+swipe_down() { adb shell input swipe 540 920 540 1520 480; sleep 1; }
 visible() { # pattern — in the dump AND inside the glass (a scrolled Compose
   # column keeps off-screen children in the tree, and tapping y=3400 is a no-op)
   local c
@@ -112,11 +112,11 @@ visible() { # pattern — in the dump AND inside the glass (a scrolled Compose
   echo "$c" | awk '{y=($2+$4)/2; exit !(y>140 && y<2180)}'
 }
 reveal() { # pattern [swipes] — scroll until it is on screen, or give up honestly
-  local n=${2:-6} i
+  local n=${2:-10} i
   for i in $(seq 0 "$n"); do snap; visible "$1" && return 0; swipe_up; done
   snap; visible "$1"
 }
-tap_reveal() { reveal "$1" "${2:-6}" || die "never came on screen: $1"; tap "$1" || die "not tappable: $1"; }
+tap_reveal() { reveal "$1" "${2:-10}" || die "never came on screen: $1"; tap "$1" || die "not tappable: $1"; }
 
 say "=== Overnight product flow (minified CI twin + official Fake Wallet) ==="
 adb devices -l
@@ -159,9 +159,10 @@ wait_for 'THE TYPICAL SLEEP DIPPED' 30 || die "verdict never appeared"
 snap; hasg '33 8-hour sleeps' || die "verdict does not print its n in words"
 shot 02-verdict
 say "PASS: verdict — the number is the picture, n printed, one mark per sleep"
-reveal 'broken' 3 || true
+reveal 'ONE THRESHOLD' 4 || die "the broken-threshold panel never appeared"
 shot 03-verdict-lines
-snap; hasg 'SOL' || die "control missing from the verdict"
+reveal 'same week, same scale' 5 || die "control missing from the verdict"
+shot 03b-verdict-control
 say "PASS: everyone's -10% against this coin's own line, SOL on the same scale"
 
 # --- night replay, recorded -------------------------------------------------

@@ -51,6 +51,9 @@ object Fmt {
             else -> "${s / 86_400} d old"
         }
     }
+    /** Server sentences carry ASCII hyphens; the screen sets a real minus. */
+    fun prose(s: String?): String =
+        s.orEmpty().replace(Regex("(?<=^|[\\s(])-(?=\\d)"), "−")
     fun hours(v: Double?): String = when {
         v == null -> "—"
         v < 48 -> String.format(Locale.US, "%.0f hours old", v)
