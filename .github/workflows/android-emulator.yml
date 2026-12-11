@@ -81,10 +81,13 @@ jobs:
       - name: Build release APK + tests
         run: |
           set -o pipefail
-          START=$SECONDS
-          ./gradlew --no-daemon assembleRelease assembleDebug assembleDebugAndroidTest testDebugUnitTest
-          echo "gradle build seconds: $((SECONDS-START))"
+          # Evidence dir first, build log inside it: run #2 died in 17s and
+          # published nothing, and Actions logs need auth even when public.
+          # A red run must explain itself on the ci-evidence branch.
           mkdir -p ci-evidence
+          START=$SECONDS
+          ./gradlew --no-daemon assembleRelease assembleDebug assembleDebugAndroidTest testDebugUnitTest 2>&1 | tee ci-evidence/build.log
+          echo "gradle build seconds: $((SECONDS-START))"
           APK=$(find app/build/outputs/apk/release -name '*.apk' | head -n1)
           [ -n "$APK" ] || { echo '::error::no release APK produced'; exit 1; }
           echo "APK=$APK" >> "$GITHUB_ENV"
@@ -127,9 +130,9 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          # One && chain on purpose: a failed wallet gate must fail the job,
+          # run-emulator.sh keeps pipefail: a failed wallet gate fails the job,
           # never be masked by whatever runs after it.
-          script: bash ci/emulator-e2e.sh && ./gradlew --no-daemon connectedDebugAndroidTest
+          script: bash ci/run-emulator.sh
 
       - name: Upload evidence artifact
         if: always()
