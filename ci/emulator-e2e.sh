@@ -159,8 +159,14 @@ wait_for 'THE TYPICAL SLEEP DIPPED' 30 || die "verdict never appeared"
 snap; hasg '33 8-hour sleeps' || die "verdict does not print its n in words"
 shot 02-verdict
 say "PASS: verdict — the number is the picture, n printed, one mark per sleep"
+tap 'text="24 h"' || die "24 h horizon not tappable"
+wait_for 'THE TYPICAL DAY DIPPED' 15 || die "24 h horizon never rendered"
+shot 02b-verdict-24h
+tap '8 h · sleep' || die "8 h horizon not tappable"
+wait_for 'THE TYPICAL SLEEP DIPPED' 15 || die "back to the sleep horizon failed"
+say "PASS: horizons 1/4/8/24 are the same instrument, sleep is the star"
 reveal 'ONE THRESHOLD' 4 || die "the broken-threshold panel never appeared"
-shot 03-verdict-lines
+swipe_up; shot 03-verdict-lines
 reveal 'same week, same scale' 5 || die "control missing from the verdict"
 shot 03b-verdict-control
 say "PASS: everyone's -10% against this coin's own line, SOL on the same scale"
@@ -220,6 +226,10 @@ say "PASS: tonight's rules signed in the wallet, ed25519 verified in the app, wo
 # --- the guard ---------------------------------------------------------------
 tap_reveal 'text="Start the night guard"' 4
 wait_for 'is being watched' 30 || die "guard screen never appeared"
+# Let the first real check land before the photograph: a guard with 0 checks
+# is honest but it is not the product.
+wait_for 'Last checked' 10 || true
+for _ in $(seq 1 15); do snap; hasg 'first check on its way' || break; sleep 2; done
 shot 11-guard
 say "PASS: guard armed with a snapshot of the exact pool"
 # One real WorkManager check against the fixture price, written to the log.
@@ -236,9 +246,7 @@ shot 13-morning-report
 say "PASS: morning report — the pact against the candles"
 
 # --- share intent in: a coin too young to calibrate --------------------------
-adb shell am start -a android.intent.action.SEND -t text/plain \
-  --es android.intent.extra.TEXT 'SB is the one CA: BbYjj2mdcWfs7iy5xYhVwhifYAVKk5tg6rD8spTofWdH dont sleep on it' \
-  -n "$APP/.MainActivity" >/dev/null
+adb shell "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'SB is the one CA: BbYjj2mdcWfs7iy5xYhVwhifYAVKk5tg6rD8spTofWdH dont sleep on it' -n $APP/.MainActivity" >/dev/null
 wait_for 'THE TYPICAL SLEEP DIPPED' 30 || die "shared mint never became a verdict"
 shot 14-too-few
 reveal 'No line is offered' 5 || die "calibration refusal is not on screen"
@@ -246,8 +254,7 @@ shot 15-refusal
 say "PASS: share intent extracted the mint, and 4 sleeps were refused a line in words"
 
 # --- a ticker is refused ------------------------------------------------------
-adb shell am start -a android.intent.action.SEND -t text/plain \
-  --es android.intent.extra.TEXT 'buy QEPE now trust me' -n "$APP/.MainActivity" >/dev/null
+adb shell "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'buy QEPE now trust me' -n $APP/.MainActivity" >/dev/null
 wait_for 'never a' 20 || wait_for 'ticker is not enough' 10 || die "ticker share was not refused in words"
 shot 16-ticker-refused
 say "PASS: a ticker is refused, with the reason"
@@ -255,12 +262,16 @@ say "PASS: a ticker is refused, with the reason"
 # --- offline: the stored verdict, with its age --------------------------------
 kill "$FIXTURE_PID" 2>/dev/null || true
 sleep 1
-adb shell am start -a android.intent.action.SEND -t text/plain \
-  --es android.intent.extra.TEXT 'A5uLjxNRJEJeR7gUGYGJJePXkFC6Wijq7neJnh3s5AaL' \
-  -n "$APP/.MainActivity" >/dev/null
+adb shell "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'A5uLjxNRJEJeR7gUGYGJJePXkFC6Wijq7neJnh3s5AaL' -n $APP/.MainActivity" >/dev/null
 wait_for 'Stored on this phone' 40 || die "offline did not open the stored verdict with its age"
 shot 17-offline-stored
 say "PASS: backend gone, stored verdict opened with its date on it"
+tap_reveal 'text="How this is measured"' 12
+wait_for 'How a sleep is measured' 15 || die "method screen never appeared"
+shot 18-method
+reveal 'THE CANDLES WE REFUSED' 6 || die "anomalous wicks are not printed on the method screen"
+shot 19-method-wicks
+say "PASS: method printed with the candles that were thrown away"
 
 adb logcat -d 2>/dev/null | grep -E 'FATAL EXCEPTION' && die "FATAL EXCEPTION in logcat during the flow"
 say "PASS: no fatal exceptions"

@@ -132,12 +132,12 @@ fun ReplayScreen(state: UiState, vm: MainViewModel) {
         Row {
             Text(Fmt.clock(sleep.startUtc), style = MaterialTheme.typography.bodySmall, color = Faint)
             Box(Modifier.weight(1f))
-            Text("hourly closes — the price you would have seen, checking every hour",
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = Faint)
-            Box(Modifier.weight(1f))
             Text(start?.plusSeconds((total * 3600).toLong())?.let { Fmt.clockOf(it) } ?: "",
                 style = MaterialTheme.typography.bodySmall, color = Faint)
         }
+        Gap(6)
+        Text("Hourly closes — the price you would have seen, checking every hour.",
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp), color = Faint)
         Gap(14)
         Row {
             Column(Modifier.weight(1f)) {
@@ -328,7 +328,20 @@ fun PactScreen(state: UiState, vm: MainViewModel) {
             "If I am woken, look once, decide once, then put the phone down.",
             "A normal night is not news. Only act if it is not normal.",
         ).forEach { preset ->
-            Chip(preset, state.ownRule == preset) { vm.setOwnRule(preset) }
+            // Quiet suggestions, not three more buttons shouting in lamp yellow.
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                    .background(Surface1).clickable { vm.setOwnRule(preset) }
+                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.clip(RoundedCornerShape(99.dp))
+                    .background(if (state.ownRule == preset) Lamp else Hairline)
+                    .height(7.dp).fillMaxWidth(0.02f))
+                Text(preset, style = MaterialTheme.typography.bodyMedium,
+                    color = if (state.ownRule == preset) Cream else Dim,
+                    modifier = Modifier.padding(start = 12.dp))
+            }
         }
     }
 
