@@ -264,3 +264,5 @@ say "PASS: backend gone, stored verdict opened with its date on it"
 adb logcat -d 2>/dev/null | grep -E 'FATAL EXCEPTION' && die "FATAL EXCEPTION in logcat during the flow"
 say "PASS: no fatal exceptions"
 say "=== PRODUCT FLOW GREEN: tonight, verdict, replay, line, signed pact, guard, morning, refusal, offline ==="
+
+# CI note: an empty commit does not pass paths-ignore; retry with a real file.
