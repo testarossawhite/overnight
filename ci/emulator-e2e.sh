@@ -40,6 +40,13 @@ wait_for() { # pattern [timeout_s]
   local end=$(( SECONDS + ${2:-25} ))
   while [ "$SECONDS" -lt "$end" ]; do
     snap; hasg "$1" && return 0
+    # Run #1 died here, not in the app: a system ANR dialog ("Pixel Launcher
+    # isn't responding") sat on top and uiautomator only dumps the top
+    # window, so a perfectly launched app was invisible. Dismiss and go on.
+    if hasg "isn't responding"; then
+      echo "  (dismissing system ANR dialog)"
+      tap 'text="Wait"' >/dev/null 2>&1 || tap 'text="Close app"' >/dev/null 2>&1 || true
+    fi
     sleep 1
   done
   return 1
