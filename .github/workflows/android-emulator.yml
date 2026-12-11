@@ -1,0 +1,162 @@
+# Overnight CI — build the exact release APK from a clean clone, then prove it
+# on a hardware-accelerated emulator with Solana Mobile's official Fake Wallet:
+# install, cold launch, connect, sign a message, screenshots.
+#
+# Standard ubuntu-24.04 runner only (free and unlimited on public repos;
+# larger runners are billed). GitHub-hosted Linux runners support hardware
+# acceleration for Android SDK tools; the KVM check below fails loudly in the
+# first minute instead of silently software-emulating for an hour.
+#   https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+#   https://github.com/ReactiveCircus/android-emulator-runner
+#
+# No API key belongs in CI or in the APK. The app talks to our own proxy.
+# Evidence (screenshots, UI dumps, gate result, the release APK itself) is
+# uploaded as an artifact AND force-pushed to the orphan `ci-evidence` branch,
+# because artifact downloads need auth even on public repos while a branch is
+# readable by anyone — including a judge who wants to see the proof.
+
+name: android-emulator
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+
+permissions:
+  contents: write # only to publish the ci-evidence branch
+
+concurrency:
+  group: android-emulator-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EMULATOR_API: '34'
+  GRADLE_OPTS: -Dorg.gradle.daemon=false
+
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Runner facts and KVM (fail hard in minute one)
+        run: |
+          nproc; free -h; df -h /; uname -a
+          ls -l /dev/kvm || { echo '::error::/dev/kvm missing on this runner — hardware acceleration unavailable, stop and rethink instead of software-emulating'; exit 1; }
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools" || true
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk \
+                      /opt/ghc /usr/local/share/boost "$AGENT_TOOLSDIRECTORY/CodeQL" || true
+          df -h /
+
+      # The template pins a JDK 21 Gradle daemon (gradle/gradle-daemon-jvm.properties).
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/libs.versions.toml') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Accept SDK licences (AGP auto-downloads platform/build-tools)
+        run: |
+          yes 2>/dev/null | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          java -version
+
+      # Build BEFORE booting an emulator: compile errors should fail in
+      # minutes, not after a system-image download and a cold boot.
+      # assembleRelease is the APK judges install (minified, signed);
+      # the debug + androidTest APKs exist so connectedDebugAndroidTest
+      # does not have to build anything while the emulator waits.
+      - name: Build release APK + tests
+        run: |
+          set -o pipefail
+          START=$SECONDS
+          ./gradlew --no-daemon assembleRelease assembleDebug assembleDebugAndroidTest testDebugUnitTest
+          echo "gradle build seconds: $((SECONDS-START))"
+          mkdir -p ci-evidence
+          APK=$(find app/build/outputs/apk/release -name '*.apk' | head -n1)
+          [ -n "$APK" ] || { echo '::error::no release APK produced'; exit 1; }
+          echo "APK=$APK" >> "$GITHUB_ENV"
+          cp "$APK" ci-evidence/overnight-release.apk
+          {
+            echo "run: ${{ github.run_number }}  sha: ${{ github.sha }}"
+            echo "build seconds: $((SECONDS-START))"
+            java -version 2>&1 | head -1
+            grep -E '^(agp|kotlin|seekerConnect|composeBom)' gradle/libs.versions.toml
+            grep -E 'compileSdk|targetSdk|minSdk' app/build.gradle.kts
+            grep distributionUrl gradle/wrapper/gradle-wrapper.properties
+            echo "release apk: $APK  $(stat -c%s "$APK") bytes"
+            echo "native libs / ABIs inside the APK:"
+            unzip -l "$APK" | grep -oE 'lib/[^/]+/[^ ]+' | sort -u || echo "  (none — pure Kotlin/Compose, installs on arm64 and x86_64 alike)"
+          } | tee ci-evidence/build-info.txt
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -n1)
+          "$AAPT" dump badging "$APK" | grep -E "^package|sdkVersion|targetSdkVersion|application-label:|launchable-activity|native-code|uses-permission" | tee -a ci-evidence/build-info.txt
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | grep -E 'Verified|scheme|Signer #1 certificate DN' | tee -a ci-evidence/build-info.txt
+
+      - name: Enable KVM group perms
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Emulator — wallet gate, then instrumented tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.EMULATOR_API }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 2
+          ram-size: 4096M
+          disable-animations: true
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          # One && chain on purpose: a failed wallet gate must fail the job,
+          # never be masked by whatever runs after it.
+          script: bash ci/emulator-e2e.sh && ./gradlew --no-daemon connectedDebugAndroidTest
+
+      - name: Upload evidence artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-evidence-${{ github.run_number }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ci-evidence/**
+            **/build/reports/androidTests/**
+            **/build/outputs/androidTest-results/**
+
+      # Latest run only, orphan branch, force-pushed: screenshots and the APK
+      # stay readable without auth and the repo does not grow every push.
+      # Contains no secrets — the wallet in the screenshots is the public
+      # Fake Wallet with an empty test account.
+      - name: Publish evidence to ci-evidence branch
+        if: always() && github.event_name == 'push' && hashFiles('ci-evidence/**') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd ci-evidence
+          printf 'run %s\nsha %s\nurl %s/%s/actions/runs/%s\njob status %s\n' \
+            "${{ github.run_number }}" "${{ github.sha }}" "${{ github.server_url }}" \
+            "${{ github.repository }}" "${{ github.run_id }}" "${{ job.status }}" > run-info.txt
+          git init -q -b ci-evidence
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "ci evidence: run ${{ github.run_number }} (${{ job.status }})"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" HEAD:ci-evidence
+          echo "evidence branch updated"
