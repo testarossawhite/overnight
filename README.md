@@ -11,10 +11,14 @@ night on-device, waking you only when a move is abnormal *for that coin
 itself*. Before bed you can sign tonight's rules with your wallet; no funds
 move, the signature only seals your own decision.
 
-> Status: under construction for the CoinGecko × Superteam Long Tail track
-> (Seeker Mobile Apps), December 2026. This README will be completed with
-> setup, screenshots, the installable APK and the CoinGecko / Solana Mobile
-> sections before submission. Nothing here is financial advice.
+> Status: the app is complete and green in public CI for the CoinGecko ×
+> Superteam Long Tail track (Seeker Mobile Apps), December 2026 — tonight's
+> live examples, the verdict, Night Replay, a line calibrated to the coin,
+> tonight's rules signed in the wallet and verified on the phone, the night
+> guard, the morning log, widget, share intents, offline verdicts with their
+> age. This README will be completed with setup, screenshots, the installable
+> APK and the CoinGecko / Solana Mobile sections before submission. Nothing
+> here is financial advice, a score, or a forecast.
 
 ## Provenance and stack
 
@@ -55,5 +59,16 @@ Built and tested without a physical Seeker, as the track explicitly allows
 emulator cannot prove — real Seed Vault behaviour, haptics, Doze over a real
 night, launcher widgets on real hardware — we do not claim.
 
-No CoinGecko key is in this repo or in the APK; the app talks to our own
-proxy. Data by [CoinGecko](https://www.coingecko.com).
+CI has no secret and does not depend on the production backend: a minified
+twin of the release build points at dated, verbatim backend answers captured
+from live CoinGecko data on 2026-12-11 ([`ci/fixtures/`](ci/fixtures/README.md)),
+so CI screenshots show real numbers with their real date printed by the app
+itself. The release APK has no fixture or demo path at all — it fetches live,
+and if the backend does not answer it shows its own stored verdict with the
+age on it.
+
+Dark only, on purpose: this is opened at 23:04 and at 03:12, beside a pillow.
+
+No CoinGecko key is in this repo, in CI, or in the APK; the app talks to our
+own narrow backend ([`server/API.md`](server/API.md)), and no statistic is
+recomputed on the phone. Data by [CoinGecko](https://www.coingecko.com).
