@@ -330,7 +330,7 @@ fun VerdictScreen(state: UiState, vm: MainViewModel) {
             Column(horizontalAlignment = Alignment.End) {
                 Text(Fmt.pct(it), style = MaterialTheme.typography.titleMedium,
                     color = if (it < 0) Terracotta else Sage)
-                Text("24 h", style = MaterialTheme.typography.bodySmall, color = Faint)
+                Text("in 24 h", style = MaterialTheme.typography.bodySmall, color = Faint)
             }
         }
     }
