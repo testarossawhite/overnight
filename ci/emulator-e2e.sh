@@ -118,6 +118,58 @@ reveal() { # pattern [swipes] — scroll until it is on screen, or give up hones
 }
 tap_reveal() { reveal "$1" "${2:-10}" || die "never came on screen: $1"; tap "$1" || die "not tappable: $1"; }
 
+# --- notification-proof helpers (Lane 2, 2026-12-12) -------------------------
+# The Pact slider is a Compose Slider, exposed to uiautomator as a SeekBar.
+# Its big number sits at y 706..916 (run 17 dump); read the digits only, so
+# the U+2212 minus in the text never matters to the comparison.
+slider_value() { # prints the slider's whole-percent depth as digits, e.g. 54
+  snap
+  grep 'bounds="\[53,706\]' "$SNAP" | head -1 \
+    | sed -n 's/.*text="\([^"]*\)".*/\1/p' | tr -cd '0-9'
+}
+
+set_shallow_line() { # drag/tap the Pact slider to its shallow end (<= 5%)
+  local i v b x1 y1 x2 y2 y tx
+  for i in 1 2 3; do
+    snap
+    b=$(grep 'class="android.widget.SeekBar"' "$SNAP" | head -1 \
+        | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
+    [ -z "$b" ] && return 1
+    read -r x1 y1 x2 y2 <<< "$b"
+    y=$(( (y1 + y2) / 2 )); tx=$(( x1 + (x2 - x1) / 50 ))
+    # A tap on the track moves the thumb there (M3 Slider press-to-set).
+    adb shell input tap "$tx" "$y"
+    sleep 2
+    v=$(slider_value)
+    echo "  slider now: -${v:-?}% (attempt $i)"
+    [ -n "$v" ] && [ "$v" -le 5 ] && return 0
+    # The tap did not move it: drag from the thumb to the left end instead.
+    snap
+    b=$(grep -A1 'class="android.widget.SeekBar"' "$SNAP" | grep 'class="android.view.View"' \
+        | head -1 | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
+    [ -n "$b" ] && {
+      read -r x1 y1 x2 y2 <<< "$b"
+      adb shell input swipe $(( (x1 + x2) / 2 )) $(( (y1 + y2) / 2 )) "$tx" "$y" 400
+      sleep 2
+      v=$(slider_value)
+      echo "  slider now: -${v:-?}% (drag attempt $i)"
+      [ -n "$v" ] && [ "$v" -le 5 ] && return 0
+    }
+  done
+  return 1
+}
+
+wait_for_notification() { # timeout_s — the wake notification in dumpsys
+  local end=$(( SECONDS + ${1:-60} ))
+  while [ "$SECONDS" -lt "$end" ]; do
+    if adb shell dumpsys notification 2>/dev/null | grep -q 'QEPE is below your line'; then
+      return 0
+    fi
+    sleep 5
+  done
+  return 1
+}
+
 # Run 11 lost 45 minutes to an emulator that hung inside `am start -W` and
 # never answered again. Every launch is bounded now, and retried once: a
 # wedged system should cost a minute and say so, not the whole job.
@@ -218,8 +270,16 @@ adb shell "screenrecord --size 720x1280 --time-limit 120 --bit-rate 1000000 /sdc
 WALLET_PID=$!
 tap_reveal "Set tonight's line" 4
 wait_for 'would have woken you on' 20 || die "slider sentence never appeared"
+# Lane 2 (notification proof): the line for tonight is the shallowest one,
+# not the coin's own -54%. The fixture price holds its recorded value for
+# 150 s after the guard's first price call, then serves a second real
+# observation 9.43% lower — so a shallow line is calm on the first check and
+# crossed on the next one. The slider is a lookup: -1%..-5% all read
+# "29 of the 33 sleeps" for QEPE.
+set_shallow_line || die "could not drag the slider to a shallow line"
+wait_for 'woken you on 29 of the 33 sleeps' 15 || die "shallow line sentence never appeared"
 shot 07-line
-say "PASS: the slider sentence is counted history under the thumb"
+say "PASS: the slider sentence is counted history under the thumb (shallow line: -$(slider_value)%)"
 tap_reveal 'text="Connect with Seeker"' 6
 wait_for 'id/authorize"' 30 || die "wallet never reached its authorize fragment (handoff did not happen)"
 shot 08-wallet-authorize
@@ -250,7 +310,14 @@ else
 fi
 
 # --- the guard ---------------------------------------------------------------
+# The line is shallow (-1%..-5%, set on the Pact screen). The fixture price
+# holds the recorded 2026-12-11 value for 150 s after the guard's first price
+# call, then serves a second real observation of the same pool, 9.43% lower
+# (ci/fixtures/README.md). So the first check is calm and the next one, after
+# the window, wakes. ARM_AT is taken after the arm tap: the snapshot price is
+# fetched by armGuard() the moment the tap lands.
 tap_reveal 'text="Start the night guard"' 4
+ARM_AT=$SECONDS
 wait_for 'is being watched' 30 || die "guard screen never appeared"
 # Let the first real check land before the photograph: a guard with 0 checks
 # is honest but it is not the product.
@@ -260,11 +327,68 @@ shot 11-guard
 say "PASS: guard armed with a snapshot of the exact pool"
 # One real WorkManager check against the fixture price, written to the log.
 tap 'text="Morning"' || die "Morning tab not tappable"
-if ! wait_for 'Above your' 60; then
+CALM=0
+if wait_for 'Above your' 60; then
+  shot 12-morning-log
+  say "PASS: WorkManager check ran, pool mint proved, log written, nobody woken for a normal night"
+  CALM=1
+elif wait_for 'You were woken' 10; then
+  # The first check was slow (or the periodic worker got there first) and
+  # already saw the crossing. Nothing is lost: the wake proof below stands
+  # on the notification itself, not on which check fired first.
+  say "NOTE: the first check already saw the crossing — going straight to the wake proof"
+else
   reveal 'Above your' 5 || die "the guard's first check never reached the log"
 fi
-shot 12-morning-log
-say "PASS: WorkManager check ran, pool mint proved, log written, nobody woken for a normal night"
+
+# --- the crossing: the coin slips, the guard wakes ---------------------------
+# Wait out the fixture's 150 s hold (counted from the arm tap, when the
+# snapshot price was fetched), then ask for one more check on purpose. Which
+# worker wakes does not matter — the periodic one may get there first — so
+# the assertions below are on the notification existing and the log's wake
+# entry, never on which check fired.
+if [ "$CALM" = 1 ]; then
+  tap 'text="Guard"' || die "Guard tab not tappable"
+  wait_for 'is being watched' 20 || die "back on the guard screen failed"
+  while [ $((SECONDS - ARM_AT)) -lt 160 ]; do sleep 5; done
+  tap 'text="Check now"' || die "Check now button not tappable"
+else
+  # The wake already happened: go to the guard screen for the photograph.
+  tap 'text="Guard"' || die "Guard tab not tappable"
+  wait_for 'is being watched' 20 || die "back on the guard screen failed"
+fi
+wait_for_notification 90 || die "no wake notification after the price crossed the line"
+say "PASS: the guard woke — a real notification posted by the worker (dumpsys)"
+adb shell dumpsys notification > "$EV/notification-dumpsys.txt" 2>/dev/null || true
+grep -E 'QEPE is below your line|night-guard|com.testarossa.overnight' "$EV/notification-dumpsys.txt" \
+  | head -8 | tee -a "$RESULT" || true
+shot 12a-guard-woken
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1
+sleep 2
+shot 12b-notification-shade
+say "PASS: notification visible in the shade (12b-notification-shade.png)"
+# Tapping it should open the 3 a.m. screen. Best effort: the shade screenshot
+# and dumpsys above are the proof; a missed tap must not fail the run.
+if tap 'text="QEPE is below your line"'; then
+  if wait_for 'is below your line' 20; then
+    shot 12c-night-screen
+    say "PASS: notification opens the 3 a.m. screen"
+  else
+    say "NOTE: notification tap did not land on the night screen — shade + dumpsys stand"
+    adb shell cmd statusbar collapse >/dev/null 2>&1
+    adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1
+  fi
+else
+  say "NOTE: notification not tappable in the shade dump — shade + dumpsys stand"
+  adb shell cmd statusbar collapse >/dev/null 2>&1
+  adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1
+fi
+tap 'text="Morning"' || die "Morning tab not tappable (after wake)"
+if ! wait_for 'You were woken' 60; then
+  reveal 'You were woken' 5 || die "the wake never reached the log"
+fi
+shot 12d-morning-log-wake
+say "PASS: wake entry in the log — one notification for the episode, then silence"
 swipe_down; swipe_down
 tap_reveal "Fetch this morning's verdict" 5
 wait_for 'went deeper' 30 || reveal 'went deeper' 4 || die "morning verdict never landed"
@@ -301,6 +425,6 @@ say "PASS: method printed with the candles that were thrown away"
 
 adb logcat -d 2>/dev/null | grep -E 'FATAL EXCEPTION' && die "FATAL EXCEPTION in logcat during the flow"
 say "PASS: no fatal exceptions"
-say "=== PRODUCT FLOW GREEN: tonight, verdict, replay, line, signed pact, guard, morning, refusal, offline ==="
+say "=== PRODUCT FLOW GREEN: tonight, verdict, replay, line, signed pact, guard, wake notification, morning, refusal, offline ==="
 
 # CI note: an empty commit does not pass paths-ignore; retry with a real file.
