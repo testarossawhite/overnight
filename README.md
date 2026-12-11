@@ -12,7 +12,7 @@ waking you only when a move is abnormal *for that coin itself*. Before bed you
 can sign tonight's rules with your wallet; no funds move, the signature only
 seals your own decision.
 
-> **Install the APK:** {{APK_RELEASE}} — replace this placeholder with the
+> **Install the APK:** https://github.com/testarossawhite/overnight/releases/tag/v1.0-seeker — replace this placeholder with the
 > GitHub Release URL of the final APK (the CI run on the final commit; see
 > [Testing](#testing--ci) — the APK published by CI run #14 predates the
 > production-backend config and must not be the submitted one).
@@ -22,7 +22,7 @@ seals your own decision.
 > `https://overnight-cyan.vercel.app/api/check?mint=A5uLjxNRJEJeR7gUGYGJJePXkFC6Wijq7neJnh3s5AaL`
 > (QEPE).
 >
-> **Demo video (≤3 min):** {{VIDEO}} — placeholder until the video is
+> **Demo video (≤3 min):** https://youtu.be/QmNtI70Ty-k — placeholder until the video is
 > uploaded; it shows the wallet flow on an emulator with the Fake Wallet.
 >
 > Built for the CoinGecko × Superteam Long Tail track **Seeker Mobile Apps**
