@@ -81,7 +81,13 @@ die() {
   echo "--- UI texts on screen right now ---"
   snap; grep -oE '(text|content-desc|resource-id)="[^"]+"' "$SNAP" | grep -v '=""' | head -60
   shot 99-failure
-  adb logcat -d 2>/dev/null | grep -E 'FATAL EXCEPTION|AndroidRuntime|overnight|seekerconnect|mobilewalletadapter' | tail -40
+  adb logcat -d > "$EV/logcat.txt" 2>/dev/null || true
+  echo "--- crash buffer ---"
+  adb logcat -d -b crash 2>/dev/null | tail -60
+  echo "--- fatal, with its stack ---"
+  grep -n -A 45 'FATAL EXCEPTION' "$EV/logcat.txt" | head -120
+  echo "--- app lines ---"
+  grep -E 'com.testarossa.overnight|seekerconnect|mobilewalletadapter' "$EV/logcat.txt" | grep -v uiautomator | tail -30
   exit 1
 }
 
