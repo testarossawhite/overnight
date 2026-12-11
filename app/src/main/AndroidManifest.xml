@@ -2,8 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- The template ships without this; the app talks to our own HTTPS proxy. -->
+    <!-- The template ships without this; the app talks to our own HTTPS backend. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The night guard's one job. Asked for when the guard is armed, never at launch. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="true"
@@ -17,14 +19,34 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:label="@string/app_name"
-            android:theme="@style/Theme.Overnight">
+            android:theme="@style/Theme.Overnight"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Where mints actually circulate: a Telegram or X post shared
+                 straight into the question. Text only; the mint is extracted
+                 and validated as base58 32 bytes, a ticker is refused in words. -->
+            <intent-filter android:label="Can I leave this coin alone tonight?">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
-    </application>
 
+        <receiver
+            android:name=".OvernightWidget"
+            android:exported="true"
+            android:label="Overnight guard">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_overnight_info" />
+        </receiver>
+    </application>
 </manifest>

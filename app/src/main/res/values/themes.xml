@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
-    <style name="Theme.Overnight" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- A night instrument. Dark is the only mode, on purpose: this is opened
+         beside a pillow, and the window background matches the app so a cold
+         start never flashes white into a dark room. -->
+    <style name="Theme.Overnight" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#12100E</item>
+        <item name="android:statusBarColor">#12100E</item>
+        <item name="android:navigationBarColor">#12100E</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
 </resources>

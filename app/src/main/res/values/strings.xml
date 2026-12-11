@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Overnight</string>
+    <string name="widget_description">The coin on watch tonight, its line, and when the guard last looked.</string>
 </resources>

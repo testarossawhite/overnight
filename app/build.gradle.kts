@@ -15,6 +15,9 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Empty in every build a person installs. Only the `ci` build type
+        // fills it, pointing at the dated-fixture server on the CI runner.
+        buildConfigField("String", "OVERNIGHT_BASE_URL", "\"\"")
     }
 
     buildTypes {
@@ -33,6 +36,16 @@ android {
                 "proguard-rules.pro"
             )
         }
+        // CI-only twin of release: same minification, same code, one
+        // difference — the backend URL points at dated real fixtures served
+        // on the runner (10.0.2.2), because no API key may enter CI and the
+        // production backend must not be a test dependency. This build type
+        // is never released; release has no fixture path at all.
+        create("ci") {
+            initWith(getByName("release"))
+            buildConfigField("String", "OVERNIGHT_BASE_URL", "\"http://10.0.2.2:8787\"")
+            matchingFallbacks += listOf("release")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -40,6 +53,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -54,6 +68,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.multimult)
     implementation(libs.seeker.connect)
     implementation(libs.seeker.connect.compose)
@@ -62,6 +77,7 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.work.testing)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

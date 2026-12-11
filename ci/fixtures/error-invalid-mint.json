@@ -1,0 +1,1 @@
+{"error":"That is not a Solana mint address (base58, 32 bytes). Overnight takes a mint, never a ticker — a ticker can mean a hundred different tokens.","code":"INVALID_MINT"}

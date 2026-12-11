@@ -1,58 +1,40 @@
 package com.testarossa.overnight.ui.theme
 
-import android.app.Activity
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
-)
-
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+/**
+ * Dark only, stated with confidence: this app is opened at 23:04 and at
+ * 03:12. Dynamic colour is off so not one pixel of template purple or a
+ * wallpaper tint can leak into an instrument that has to look the same every
+ * night. Every Material role is set, including the ones we barely use,
+ * because an unset role is where template colour escapes.
+ */
+private val NightScheme = darkColorScheme(
+    primary = Lamp, onPrimary = LampInk,
+    primaryContainer = Surface2, onPrimaryContainer = Cream,
+    secondary = Cream, onSecondary = Ink,
+    secondaryContainer = Surface2, onSecondaryContainer = Cream,
+    tertiary = Sage, onTertiary = Ink,
+    tertiaryContainer = Surface1, onTertiaryContainer = Sage,
+    error = Terracotta, onError = Ink,
+    errorContainer = Surface1, onErrorContainer = Terracotta,
+    background = Ink, onBackground = Cream,
+    surface = Ink, onSurface = Cream,
+    surfaceVariant = Surface1, onSurfaceVariant = Dim,
+    surfaceTint = Color.Transparent,
+    inverseSurface = Cream, inverseOnSurface = Ink, inversePrimary = LampInk,
+    outline = Hairline, outlineVariant = Surface2,
+    scrim = InkDeep,
+    surfaceBright = Surface2, surfaceDim = InkDeep,
+    surfaceContainerLowest = InkDeep, surfaceContainerLow = Ink,
+    surfaceContainer = Surface1, surfaceContainerHigh = Surface2,
+    surfaceContainerHighest = Surface2,
 )
 
 @Composable
-fun OvernightTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit
-) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+fun OvernightTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = NightScheme, typography = Typography, content = content)
 }

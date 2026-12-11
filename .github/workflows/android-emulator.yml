@@ -86,11 +86,15 @@ jobs:
           # A red run must explain itself on the ci-evidence branch.
           mkdir -p ci-evidence
           START=$SECONDS
-          ./gradlew --no-daemon assembleRelease assembleDebug assembleDebugAndroidTest testDebugUnitTest 2>&1 | tee ci-evidence/build.log
+          ./gradlew --no-daemon assembleRelease assembleCi assembleDebug assembleDebugAndroidTest testDebugUnitTest 2>&1 | tee ci-evidence/build.log
           echo "gradle build seconds: $((SECONDS-START))"
           APK=$(find app/build/outputs/apk/release -name '*.apk' | head -n1)
           [ -n "$APK" ] || { echo '::error::no release APK produced'; exit 1; }
           echo "APK=$APK" >> "$GITHUB_ENV"
+          CI_APK=$(find app/build/outputs/apk/ci -name '*.apk' | head -n1)
+          [ -n "$CI_APK" ] || { echo '::error::no CI APK produced'; exit 1; }
+          echo "CI_APK=$CI_APK" >> "$GITHUB_ENV"
+          echo "ci apk (minified twin, dated fixtures): $CI_APK $(stat -c%s "$CI_APK") bytes"
           cp "$APK" ci-evidence/overnight-release.apk
           {
             echo "run: ${{ github.run_number }}  sha: ${{ github.sha }}"

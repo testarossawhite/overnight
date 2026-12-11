@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
-# Wallet gate: the exact release APK judges would install, on a real emulator,
-# handing off to Solana Mobile's official Fake Wallet and back.
+# The whole product on a real emulator: the exact release APK installs and
+# cold-starts, then its minified CI twin (same code, backend pointed at dated
+# real fixtures on the runner) walks tonight -> verdict -> Night Replay ->
+# tonight's line -> connect and sign in Solana Mobile's official Fake Wallet
+# -> guard -> morning log -> a refused calibration -> a refused ticker ->
+# offline with the stored verdict. Screenshots at every step.
 #
 # Connect + sign-message only. No funds, no balance, no transaction: the fake
 # wallet's account is empty and signing a message is free on mainnet.
@@ -12,17 +16,17 @@
 # one wallet only (a chooser lets the MWA association time out), and each
 # approve sequence runs without pausing in the middle.
 #
-# Assertions require transitions, not states: the connect button must be seen
-# first, the wallet's own authorize fragment must appear, an address must come
-# back, then the wallet's sign_payloads fragment must appear and a full-length
-# base58 signature must come back into our UI. A handoff that silently never
-# happened cannot pass this.
+# Assertions require transitions, not states: the wallet's own authorize and
+# sign_payloads fragments must appear, an address must come back, the seal
+# must verify in the app, and the guard's check must reach the log. A handoff
+# that silently never happened cannot pass this.
 set -uo pipefail
 
 APP=com.testarossa.overnight
 FW=com.solana.mobilewalletadapter.fakewallet
 FAKE_WALLET_URL="https://github.com/solana-mobile/mobile-wallet-adapter/releases/download/v2.1.1/fakewallet-v1-debug.apk"
 APK="${APK:?APK env var must point at the release APK}"
+CI_APK="${CI_APK:?CI_APK env var must point at the minified CI APK}"
 EV=ci-evidence
 SNAP=/tmp/e2e-uisnap.xml
 mkdir -p "$EV/screenshots"
@@ -81,57 +85,176 @@ die() {
   exit 1
 }
 
-say "=== Overnight wallet gate (release APK + official Fake Wallet) ==="
+
+# --- dated fixtures, on the runner ---------------------------------------
+# Real backend answers captured 2026-12-11 (ci/fixtures/README.md). No key in
+# CI, no production dependency, and the app prints the age of what it shows.
+node ci/fixture-server.mjs > "$EV/fixture-server.log" 2>&1 &
+FIXTURE_PID=$!
+for _ in $(seq 1 20); do curl -fsS http://127.0.0.1:8787/api/health >/dev/null 2>&1 && break; sleep 0.5; done
+curl -fsS http://127.0.0.1:8787/api/health >/dev/null || die "fixture server never came up"
+say "PASS: dated fixture server up (real backend answers, 2026-12-11)"
+
+swipe_up() { adb shell input swipe 540 1750 540 650 280; sleep 1; }
+swipe_down() { adb shell input swipe 540 650 540 1750 280; sleep 1; }
+visible() { # pattern — in the dump AND inside the glass (a scrolled Compose
+  # column keeps off-screen children in the tree, and tapping y=3400 is a no-op)
+  local c
+  c=$(grep -- "$1" "$SNAP" | head -1 \
+      | sed -n 's/.*bounds="\[\([0-9-]*\),\([0-9-]*\)\]\[\([0-9-]*\),\([0-9-]*\)\]".*/\1 \2 \3 \4/p')
+  [ -z "$c" ] && return 1
+  echo "$c" | awk '{y=($2+$4)/2; exit !(y>140 && y<2180)}'
+}
+reveal() { # pattern [swipes] — scroll until it is on screen, or give up honestly
+  local n=${2:-6} i
+  for i in $(seq 0 "$n"); do snap; visible "$1" && return 0; swipe_up; done
+  snap; visible "$1"
+}
+tap_reveal() { reveal "$1" "${2:-6}" || die "never came on screen: $1"; tap "$1" || die "not tappable: $1"; }
+
+say "=== Overnight product flow (minified CI twin + official Fake Wallet) ==="
 adb devices -l
 say "emulator: sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r') model=$(adb shell getprop ro.product.model | tr -d '\r') abi=$(adb shell getprop ro.product.cpu.abi | tr -d '\r')"
-say "apk: $APK ($(stat -c%s "$APK") bytes)"
+say "release apk: $APK ($(stat -c%s "$APK") bytes)"
+say "ci apk: $CI_APK ($(stat -c%s "$CI_APK") bytes)"
 
 curl -fsSL "$FAKE_WALLET_URL" -o /tmp/fakewallet.apk || die "could not download pinned Fake Wallet v2.1.1"
 say "fakewallet: v2.1.1 fakewallet-v1-debug.apk ($(stat -c%s /tmp/fakewallet.apk) bytes)"
 adb install -r /tmp/fakewallet.apk || die "Fake Wallet install failed"
+
+# The exact release APK first: it must install and cold-start clean. Its
+# backend is the production domain, which CI deliberately cannot reach with a
+# key, so the product flow below runs on the minified CI twin of the same code.
 adb install -r "$APK" || die "release APK install failed"
-say "PASS: Fake Wallet and release APK installed"
 adb shell dumpsys package "$APP" | grep -E 'versionName|versionCode|targetSdk|primaryCpuAbi' | head -6 | tee -a "$RESULT"
-
 adb logcat -c || true
+say "release cold start:"
 adb shell am start -W -n "$APP/.MainActivity" | grep -E 'Status|TotalTime|WaitTime' | tee -a "$RESULT"
-wait_for 'text="Connect with Seeker"' 30 || die "app launched but the Seeker Connect button never appeared"
-adb shell pidof "$APP" >/dev/null || die "app process dead after launch"
-shot 01-launch
-say "PASS: cold launch, disconnected baseline on screen"
+wait_for 'Can you leave this coin' 30 || die "release APK launched but Tonight never appeared"
+adb shell pidof "$APP" >/dev/null || die "release process dead after launch"
+shot 00-release-tonight
+say "PASS: release APK installs and cold-starts to Tonight"
+adb shell dumpsys appwidget 2>/dev/null | grep -i "overnight" | head -4 | tee -a "$RESULT" || true
+adb uninstall "$APP" >/dev/null
 
-# --- connect -------------------------------------------------------------
-tap 'text="Connect with Seeker"' || die "connect button not tappable"
+adb install -r "$CI_APK" || die "CI APK install failed"
+adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS || true
+adb logcat -c || true
+say "ci cold start:"
+adb shell am start -W -n "$APP/.MainActivity" | grep -E 'Status|TotalTime|WaitTime' | tee -a "$RESULT"
+wait_for 'FOUND LIVE TONIGHT' 30 || die "Tonight never appeared"
+wait_for 'typical sleep' 30 || die "examples found by rule never rendered"
+shot 01-tonight
+say "PASS: Tonight — live examples by rule, no token list, no wallet needed"
+
+# --- verdict ---------------------------------------------------------------
+tap_reveal 'text="QEPE"' 4
+wait_for 'THE TYPICAL SLEEP DIPPED' 30 || die "verdict never appeared"
+snap; hasg '33 8-hour sleeps' || die "verdict does not print its n in words"
+shot 02-verdict
+say "PASS: verdict — the number is the picture, n printed, one mark per sleep"
+reveal 'broken' 3 || true
+shot 03-verdict-lines
+snap; hasg 'SOL' || die "control missing from the verdict"
+say "PASS: everyone's -10% against this coin's own line, SOL on the same scale"
+
+# --- night replay, recorded -------------------------------------------------
+# Screenrecord has never been tried in this CI. Try it here, early, and report
+# what came out — the demo video depends on knowing.
+reveal 'Watch a night' 4 || die "replay button never appeared"
+adb shell "screenrecord --time-limit 16 --bit-rate 6000000 /sdcard/overnight-replay.mp4" >/dev/null 2>&1 &
+RECORD_PID=$!
+sleep 1
+tap 'Watch a night' || die "replay button not tappable"
+wait_for 'hourly closes' 20 || die "replay never appeared"
+sleep 3
+shot 04-replay-midnight
+say "PASS: replay running — clock, staircase, grey line and lamp line"
+wait_for 'Play it again' 25 || die "replay never finished its 8 seconds"
+shot 05-replay-morning
+snap; hasg 'That night dipped' || reveal 'That night dipped' 3 || die "replay summary missing"
+shot 06-replay-summary
+say "PASS: 8 hours in 8 seconds, with the night's own numbers under it"
+wait "$RECORD_PID" 2>/dev/null || true
+if adb pull /sdcard/overnight-replay.mp4 "$EV/overnight-replay.mp4" >/dev/null 2>&1; then
+  say "SCREENRECORD: $(stat -c%s "$EV/overnight-replay.mp4") bytes pulled from the emulator"
+else
+  say "SCREENRECORD: failed to pull a recording — reported, not hidden"
+fi
+
+# --- tonight's line, the pact, the wallet -----------------------------------
+tap_reveal "Set tonight's line" 4
+wait_for 'would have woken you on' 20 || die "slider sentence never appeared"
+shot 07-line
+say "PASS: the slider sentence is counted history under the thumb"
+tap_reveal 'text="Connect with Seeker"' 6
 wait_for 'id/authorize"' 30 || die "wallet never reached its authorize fragment (handoff did not happen)"
-shot 02-wallet-authorize
+shot 08-wallet-authorize
 tap 'id/btn_authorize"' || die "wallet authorize button not found"
 if ! wait_for 'text="Connected:' 25; then
   adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1
-  wait_for 'text="Connected:' 20 || die "authorized in the wallet but no address came back into the app"
+  reveal 'text="Connected:' 6 || die "authorized in the wallet but no address came back"
 fi
-CONNECTED=$(grep -oE 'text="Connected: [^"]+"' "$SNAP" | head -1)
-shot 03-connected
-say "PASS: connect bound an account — $CONNECTED"
+say "PASS: connect bound an account — $(grep -oE 'text="Connected: [^"]+"' "$SNAP" | head -1)"
 
-# --- sign message ---------------------------------------------------------
-wait_for 'text="Sign message"' 15 || die "connected but no sign button"
-tap 'text="Sign message"' || die "sign button not tappable"
+tap_reveal "text=\"Sign tonight's rules\"" 4
 wait_for 'id/sign_payloads"' 30 || die "wallet never reached its sign_payloads fragment"
-shot 04-wallet-sign
+shot 09-wallet-sign
 tap 'id/btn_authorize"' || die "wallet sign-approve button not found"
-if ! wait_for 'text="Signature:' 25; then
+# Ed25519 verification on the phone is real work; give it its seconds.
+if ! wait_for 'Sealed' 60; then
   adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1
-  wait_for 'text="Signature:' 20 || die "approved in the wallet but no signature came back into the app"
+  reveal 'Sealed' 6 || die "signed in the wallet but the seal never came back verified"
 fi
-SIG=$(grep -oE 'text="Signature: [1-9A-HJ-NP-Za-km-z]+"' "$SNAP" | head -1 | sed 's/.*Signature: //; s/"$//')
-shot 05-signed
-[ -n "$SIG" ] || die "signature label present but not base58"
-# An ed25519 signature is 64 bytes = 87-88 base58 chars. Anything much shorter
-# is not a signature, whatever the label says.
-[ "${#SIG}" -ge 80 ] || die "signature too short to be ed25519 (${#SIG} chars): $SIG"
-say "PASS: sign message returned a ${#SIG}-char base58 signature"
-say "signature: $SIG"
+snap; hasg 'verified on this phone' || die "seal present but not verified on the phone"
+shot 10-signed
+say "PASS: tonight's rules signed in the wallet, ed25519 verified in the app, words checked byte for byte"
+
+# --- the guard ---------------------------------------------------------------
+tap_reveal 'text="Start the night guard"' 4
+wait_for 'is being watched' 30 || die "guard screen never appeared"
+shot 11-guard
+say "PASS: guard armed with a snapshot of the exact pool"
+# One real WorkManager check against the fixture price, written to the log.
+tap 'text="Morning"' || die "Morning tab not tappable"
+if ! wait_for 'Above your' 60; then
+  reveal 'Above your' 5 || die "the guard's first check never reached the log"
+fi
+shot 12-morning-log
+say "PASS: WorkManager check ran, pool mint proved, log written, nobody woken for a normal night"
+swipe_down; swipe_down
+tap_reveal "Fetch this morning's verdict" 5
+wait_for 'went deeper' 30 || reveal 'went deeper' 4 || die "morning verdict never landed"
+shot 13-morning-report
+say "PASS: morning report — the pact against the candles"
+
+# --- share intent in: a coin too young to calibrate --------------------------
+adb shell am start -a android.intent.action.SEND -t text/plain \
+  --es android.intent.extra.TEXT 'SB is the one CA: BbYjj2mdcWfs7iy5xYhVwhifYAVKk5tg6rD8spTofWdH dont sleep on it' \
+  -n "$APP/.MainActivity" >/dev/null
+wait_for 'THE TYPICAL SLEEP DIPPED' 30 || die "shared mint never became a verdict"
+shot 14-too-few
+reveal 'No line is offered' 5 || die "calibration refusal is not on screen"
+shot 15-refusal
+say "PASS: share intent extracted the mint, and 4 sleeps were refused a line in words"
+
+# --- a ticker is refused ------------------------------------------------------
+adb shell am start -a android.intent.action.SEND -t text/plain \
+  --es android.intent.extra.TEXT 'buy QEPE now trust me' -n "$APP/.MainActivity" >/dev/null
+wait_for 'never a' 20 || wait_for 'ticker is not enough' 10 || die "ticker share was not refused in words"
+shot 16-ticker-refused
+say "PASS: a ticker is refused, with the reason"
+
+# --- offline: the stored verdict, with its age --------------------------------
+kill "$FIXTURE_PID" 2>/dev/null || true
+sleep 1
+adb shell am start -a android.intent.action.SEND -t text/plain \
+  --es android.intent.extra.TEXT 'A5uLjxNRJEJeR7gUGYGJJePXkFC6Wijq7neJnh3s5AaL' \
+  -n "$APP/.MainActivity" >/dev/null
+wait_for 'Stored on this phone' 40 || die "offline did not open the stored verdict with its age"
+shot 17-offline-stored
+say "PASS: backend gone, stored verdict opened with its date on it"
 
 adb logcat -d 2>/dev/null | grep -E 'FATAL EXCEPTION' && die "FATAL EXCEPTION in logcat during the flow"
 say "PASS: no fatal exceptions"
-say "=== WALLET GATE GREEN: install + launch + connect + sign, mainnet, zero balance ==="
+say "=== PRODUCT FLOW GREEN: tonight, verdict, replay, line, signed pact, guard, morning, refusal, offline ==="

@@ -1,0 +1,1 @@
+{"error":"No Solana pool found for this mint on CoinGecko. Either it has never traded in a tracked pool, or the mint is wrong.","code":"NO_POOL","mint":"11111111111111111111111111111111","poolsSeen":0,"poolsWithMintAsQuote":0}
