@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overnight — can you leave this coin alone tonight?</title>
+<meta name="description" content="Overnight is a native Android app that measures what actually happened to people who stopped watching a Solana coin for 1, 4, 8 or 24 hours, and guards the night at a line calibrated to that coin itself. Data by CoinGecko.">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:title" content="Overnight">
+<meta property="og:description" content="Can you leave this coin alone tonight? Sleep distributions from CoinGecko candles, a calibrated night guard, and rules you sign yourself.">
+<meta property="og:image" content="/icon-512.png">
+<meta name="theme-color" content="#12100E">
+<style>
+  :root{--ink:#12100E;--surface:#1C1916;--cream:#EDE6DA;--dim:#A79C8C;--amber:#E8B04B;--terra:#D96C4F}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:var(--cream);
+    font:17px/1.6 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-variant-numeric:tabular-nums}
+  main{max-width:640px;margin:0 auto;padding:64px 24px 80px}
+  img.icon{width:88px;height:88px;border-radius:20px;display:block}
+  h1{font-size:44px;line-height:1.08;margin:28px 0 6px;letter-spacing:-.5px}
+  .tag{color:var(--amber);font-size:19px;margin:0 0 36px}
+  p{margin:0 0 18px}
+  .dim{color:var(--dim)} .small{font-size:14px}
+  .card{background:var(--surface);border-radius:16px;padding:20px 22px;margin:28px 0}
+  .card p:last-child{margin-bottom:0}
+  .big{font-size:34px;line-height:1.15;margin-bottom:8px}
+  a{color:var(--amber);text-decoration:none} a:hover{text-decoration:underline}
+  code{font:14px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim)}
+  ul{padding-left:20px;margin:0 0 18px} li{margin-bottom:8px}
+  footer{margin-top:48px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <img class="icon" src="/icon-512.png" alt="Overnight: a staircase of hourly closes falling through a dashed alert line, under a crescent">
+  <h1>Overnight</h1>
+  <p class="tag">Can you leave this coin alone tonight?</p>
+
+  <p>This domain is the identity and the thin backend of <strong>Overnight</strong>, a native
+  Android app for Solana coins. The product is the phone app; this page exists so your wallet
+  can show a real name and icon when you sign tonight's rules, and so anyone can read exactly
+  what the backend does.</p>
+
+  <div class="card">
+    <p class="big">A generic &minus;10% alert would have woken you on 80.0% of 8-hour sleeps
+    in one young coin, and 4.3% of sleeps in SOL.</p>
+    <p class="dim small">Measured from CoinGecko hourly closes, 2026-12-11. One threshold for
+    every coin is broken, so Overnight calibrates the line to the coin itself — and prints how
+    many of the sleeps that actually happened it would have woken you on, before you turn it on.</p>
+  </div>
+
+  <p>Give it a mint. It measures, from CoinGecko candles, what happened to people who stopped
+  watching that coin for 1, 4, 8 or 24 hours: the typical dip, how often they woke down 20%,
+  how many dips recovered by morning. Then a night guard on the phone wakes you only if the move
+  is not normal <em>for that coin</em>, under rules you signed yourself while you were calm.</p>
+
+  <ul>
+    <li><strong>No funds move.</strong> The wallet is a pen: one signed message seals your own
+    decision. No transaction, no gas, no account here.</li>
+    <li><strong>Hourly closes, never candle lows.</strong> Thin pools print anomalous wicks;
+    we count and print them instead of believing them.</li>
+    <li><strong>Descriptive, not a forecast.</strong> Every number carries its n. There is no
+    score and no probability for tonight.</li>
+    <li><strong>A mint, never a ticker.</strong> A ticker can mean a hundred different tokens.</li>
+  </ul>
+
+  <p class="small dim">The backend answers four narrow questions and is not a CoinGecko proxy:
+  <code>/api/check?mint=</code> · <code>/api/examples</code> · <code>/api/price?pool=</code> ·
+  <a href="/api/health"><code>/api/health</code></a>. The API key lives only in server
+  environment variables, never in the APK. Source, method, tests and the dated fixtures:
+  <a href="https://github.com/testarossawhite/overnight">github.com/testarossawhite/overnight</a>.</p>
+
+  <footer>
+    <p>Data by <a href="https://www.coingecko.com">CoinGecko</a>. Sleep distributions, thresholds
+    and replays are Overnight's own arithmetic over CoinGecko candles.<br>
+    <a href="/privacy.html">Privacy</a> · Android package <code>com.testarossa.overnight</code></p>
+  </footer>
+</main>
+</body>
+</html>
