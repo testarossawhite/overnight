@@ -118,6 +118,18 @@ reveal() { # pattern [swipes] — scroll until it is on screen, or give up hones
 }
 tap_reveal() { reveal "$1" "${2:-10}" || die "never came on screen: $1"; tap "$1" || die "not tappable: $1"; }
 
+# Run 11 lost 45 minutes to an emulator that hung inside `am start -W` and
+# never answered again. Every launch is bounded now, and retried once: a
+# wedged system should cost a minute and say so, not the whole job.
+launch() {
+  timeout 60 adb shell am start -W -n "$APP/.MainActivity" | grep -E 'Status|TotalTime|WaitTime' | tee -a "$RESULT"
+  if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+    say "  (launch did not answer in 60s — restarting adb and trying once more)"
+    adb kill-server >/dev/null 2>&1; adb start-server >/dev/null 2>&1; adb wait-for-device
+    timeout 60 adb shell am start -W -n "$APP/.MainActivity" | grep -E 'Status|TotalTime|WaitTime' | tee -a "$RESULT" || true
+  fi
+}
+
 say "=== Overnight product flow (minified CI twin + official Fake Wallet) ==="
 adb devices -l
 say "emulator: sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r') model=$(adb shell getprop ro.product.model | tr -d '\r') abi=$(adb shell getprop ro.product.cpu.abi | tr -d '\r')"
@@ -135,7 +147,7 @@ adb install -r "$APK" || die "release APK install failed"
 adb shell dumpsys package "$APP" | grep -E 'versionName|versionCode|targetSdk|primaryCpuAbi' | head -6 | tee -a "$RESULT"
 adb logcat -c || true
 say "release cold start:"
-adb shell am start -W -n "$APP/.MainActivity" | grep -E 'Status|TotalTime|WaitTime' | tee -a "$RESULT"
+launch
 wait_for 'Can you leave this coin' 30 || die "release APK launched but Tonight never appeared"
 adb shell pidof "$APP" >/dev/null || die "release process dead after launch"
 shot 00-release-tonight
@@ -147,7 +159,7 @@ adb install -r "$CI_APK" || die "CI APK install failed"
 adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS || true
 adb logcat -c || true
 say "ci cold start:"
-adb shell am start -W -n "$APP/.MainActivity" | grep -E 'Status|TotalTime|WaitTime' | tee -a "$RESULT"
+launch
 wait_for 'FOUND LIVE TONIGHT' 30 || die "Tonight never appeared"
 wait_for 'typical sleep' 30 || die "examples found by rule never rendered"
 shot 01-tonight
