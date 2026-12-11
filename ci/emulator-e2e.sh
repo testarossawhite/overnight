@@ -184,10 +184,13 @@ shot 03b-verdict-control
 say "PASS: everyone's -10% against this coin's own line, SOL on the same scale"
 
 # --- night replay, recorded -------------------------------------------------
-# Screenrecord has never been tried in this CI. Try it here, early, and report
-# what came out — the demo video depends on knowing.
+# Screenrecord at full 1080x2400 in run 14 came back choppy: 36 frames in
+# 9.15 s (~4 fps, SwiftShader). Video lane test, run 15: record at 720x1280
+# with a low bitrate and measure the fps that actually comes out. If it is
+# still choppy the demo falls back to clean screenshots + Ken Burns, labelled
+# as reconstruction — never fake motion.
 reveal 'Watch a night' 4 || die "replay button never appeared"
-adb shell "screenrecord --time-limit 16 --bit-rate 6000000 /sdcard/overnight-replay.mp4" >/dev/null 2>&1 &
+adb shell "screenrecord --size 720x1280 --time-limit 16 --bit-rate 1000000 /sdcard/overnight-replay.mp4" >/dev/null 2>&1 &
 RECORD_PID=$!
 sleep 1
 tap 'Watch a night' || die "replay button not tappable"
@@ -208,6 +211,11 @@ else
 fi
 
 # --- tonight's line, the pact, the wallet -----------------------------------
+# Video lane: record the wallet flow uncut too (connect + sign, same 720x1280
+# low-bitrate test). Non-fatal: if the recording fails, the screenshots below
+# still prove the flow and the video falls back to them, labelled.
+adb shell "screenrecord --size 720x1280 --time-limit 120 --bit-rate 1000000 /sdcard/overnight-wallet.mp4" >/dev/null 2>&1 &
+WALLET_PID=$!
 tap_reveal "Set tonight's line" 4
 wait_for 'would have woken you on' 20 || die "slider sentence never appeared"
 shot 07-line
@@ -234,6 +242,12 @@ fi
 snap; hasg 'verified on this phone' || die "seal present but not verified on the phone"
 shot 10-signed
 say "PASS: tonight's rules signed in the wallet, ed25519 verified in the app, words checked byte for byte"
+wait "$WALLET_PID" 2>/dev/null || true
+if adb pull /sdcard/overnight-wallet.mp4 "$EV/overnight-wallet.mp4" >/dev/null 2>&1; then
+  say "SCREENRECORD-WALLET: $(stat -c%s "$EV/overnight-wallet.mp4") bytes pulled from the emulator"
+else
+  say "SCREENRECORD-WALLET: failed to pull a recording — reported, not hidden"
+fi
 
 # --- the guard ---------------------------------------------------------------
 tap_reveal 'text="Start the night guard"' 4
