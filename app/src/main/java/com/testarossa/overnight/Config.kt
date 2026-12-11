@@ -14,8 +14,8 @@ package com.testarossa.overnight
  * empty override, so there is no fixture or demo path in an installable APK.
  */
 object Config {
-    const val PRODUCTION_BASE_URL = "https://overnight-backend.invalid"
-    const val IDENTITY_URL = "https://github.com/testarossawhite/overnight"
+    const val PRODUCTION_BASE_URL = "https://overnight-cyan.vercel.app"
+    const val IDENTITY_URL = "https://overnight-cyan.vercel.app"
 
     val baseUrl: String = BuildConfig.OVERNIGHT_BASE_URL.ifEmpty { PRODUCTION_BASE_URL }
     val isCiFixtureBuild: Boolean = BuildConfig.OVERNIGHT_BASE_URL.isNotEmpty()
