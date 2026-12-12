@@ -268,13 +268,15 @@ alone tonight?"* (40), privacy page at
 https://overnight-cyan.vercel.app/privacy.html (no accounts, no analytics;
 the pact and log never leave the phone).
 
-**Not yet done:** `/.well-known/assetlinks.json` honestly returns `[]`
-today — CI debug signing is born per runner, so no fingerprint is baked in.
-Once the final APK exists, set `OVERNIGHT_ANDROID_CERT_SHA256` from
-`apksigner verify --print-certs overnight-release.apk` and redeploy; no code
-change, and `/api/health` flips `assetlinksConfigured` to true. Until then a
-real wallet may show "verification failed" next to the identity and let the
-user decide, exactly as the official Fake Wallet did in our CI gate. No SKR
+**Done 2026-12-12:** `/.well-known/assetlinks.json` serves the submitted
+APK's fingerprint (`OVERNIGHT_ANDROID_CERT_SHA256` set from `apksigner
+verify --print-certs` of the release APK, redeployed; `/api/health` reports
+`assetlinksConfigured: true`). CI debug signing is born per runner, so a
+fresh CI build would carry a different fingerprint — the submitted APK is
+the one registered. Whether a real wallet shows the identity as verified
+on a fresh install of the submitted APK has not yet been observed on a
+screen (see Lane 1 note in STATUS.md); the Fake Wallet in our CI gate
+showed "verification failed" before assetlinks was wired up. No SKR
 or Genesis Token claim, no publisher KYC, no publish step — those need a
 real Seeker and a publisher account, and are not claimed here.
 
@@ -291,9 +293,10 @@ find them:
 - **No real overnight.** Doze over a real night is untested; the guard is
   WorkManager at ~15-minute intervals, stretched by Doze, and prints "last
   checked HH:MM" instead of promising real time. The threshold-crossing
-  notification is proven in code + worker tests in both directions, **not**
-  proven end-to-end by a notification actually firing in CI — the CI
-  fixture prices do not move. This app is not a stop-loss and never claims
+  notification was proven end-to-end in CI run #20 (2026-12-12, sha
+  e2cde04): a −2% line on QEPE fired "QEPE is below your line" at −9.4%,
+  seen in the notification shade, heads-up banner, Guard screen and
+  morning log. This app is not a stop-loss and never claims
   to be one.
 - **Widget registered, not photographed on a home screen.** It is registered
   with the system (verified via dumpsys + tests) and renders; we have no
