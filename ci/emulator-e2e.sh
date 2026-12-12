@@ -159,17 +159,6 @@ set_shallow_line() { # drag/tap the Pact slider to its shallow end (<= 5%)
   return 1
 }
 
-wait_for_notification() { # timeout_s — the wake notification in dumpsys
-  local end=$(( SECONDS + ${1:-60} ))
-  while [ "$SECONDS" -lt "$end" ]; do
-    if adb shell dumpsys notification 2>/dev/null | grep -q 'QEPE is below your line'; then
-      return 0
-    fi
-    sleep 5
-  done
-  return 1
-}
-
 # Run 11 lost 45 minutes to an emulator that hung inside `am start -W` and
 # never answered again. Every launch is bounded now, and retried once: a
 # wedged system should cost a minute and say so, not the whole job.
@@ -345,8 +334,7 @@ fi
 # Wait out the fixture's 150 s hold (counted from the arm tap, when the
 # snapshot price was fetched), then ask for one more check on purpose. Which
 # worker wakes does not matter — the periodic one may get there first — so
-# the assertions below are on the notification existing and the log's wake
-# entry, never on which check fired.
+# the assertions below are on the wake itself, never on which check fired.
 if [ "$CALM" = 1 ]; then
   tap 'text="Guard"' || die "Guard tab not tappable"
   wait_for 'is being watched' 20 || die "back on the guard screen failed"
@@ -360,15 +348,28 @@ else
   tap 'text="Guard"' || die "Guard tab not tappable"
   wait_for 'is being watched' 20 || die "back on the guard screen failed"
 fi
-wait_for_notification 90 || die "no wake notification after the price crossed the line"
-say "PASS: the guard woke — a real notification posted by the worker (dumpsys)"
+# The column is scrolled down from revealing Check now; back to the top so
+# the wake sentence is on screen. The guard screen refreshes itself every
+# few seconds while active, so the sentence below is the worker's decision
+# made visible — the first gate.
+swipe_down; swipe_down
+wait_for 'You were woken once' 90 || die "the worker never reported a wake after the crossing"
+say "PASS: the guard woke — one notification for the episode, then silence"
+# dumpsys is saved for the record, but it is NOT the gate: run 19 proved the
+# worker wakes (logcat shows the heads-up appearing, CUJ NOTIFICATION_HEADS_UP_APPEAR)
+# while dumpsys never printed the title on this AOSP build. The gate is the
+# shade itself — the thing a person actually sees.
 adb shell dumpsys notification > "$EV/notification-dumpsys.txt" 2>/dev/null || true
-grep -E 'QEPE is below your line|night-guard|com.testarossa.overnight' "$EV/notification-dumpsys.txt" \
-  | head -8 | tee -a "$RESULT" || true
+if grep -q 'QEPE is below your line' "$EV/notification-dumpsys.txt"; then
+  say "NOTE: the title is also in dumpsys notification"
+else
+  say "NOTE: the title is not in dumpsys notification on this build (run 19) — the shade below is the proof"
+fi
 shot 12a-guard-woken
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1
 sleep 2
 shot 12b-notification-shade
+hasg 'QEPE is below your line' || die "notification not visible in the shade"
 say "PASS: notification visible in the shade (12b-notification-shade.png)"
 # Tapping it should open the 3 a.m. screen. Best effort: the shade screenshot
 # and dumpsys above are the proof; a missed tap must not fail the run.
