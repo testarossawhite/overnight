@@ -1,0 +1,102 @@
+PASS: dated fixture server up (real backend answers, 2026-12-11)
+=== Overnight product flow (minified CI twin + official Fake Wallet) ===
+List of devices attached
+emulator-5554          device product:sdk_phone64_x86_64 model:Android_SDK_built_for_x86_64 device:emu64x transport_id:1
+
+emulator: sdk=34 model=Android SDK built for x86_64 abi=x86_64
+release apk: app/build/outputs/apk/release/app-release.apk (1436886 bytes)
+ci apk: app/build/outputs/apk/ci/app-ci.apk (1436910 bytes)
+fakewallet: v2.1.1 fakewallet-v1-debug.apk (12305835 bytes)
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+    primaryCpuAbi=x86_64
+    versionCode=1 minSdk=26 targetSdk=37
+    versionName=1.0
+release cold start:
+Status: ok
+TotalTime: 1678
+WaitTime: 1682
+-rw-r--r-- 1 runner runner 216282 Dec 12 00:35 ci-evidence/screenshots/00-release-tonight.png
+PASS: release APK installs and cold-starts to Tonight
+  [8] provider ProviderId{user:0, app:10142, cmp:ComponentInfo{com.testarossa.overnight/com.testarossa.overnight.OvernightWidget}}
+Performing Streamed Install
+Success
+ci cold start:
+Status: ok
+TotalTime: 1266
+WaitTime: 1277
+-rw-r--r-- 1 runner runner 218217 Dec 12 00:35 ci-evidence/screenshots/01-tonight.png
+PASS: Tonight — live examples by rule, no token list, no wallet needed
+  tap 'text="QEPE"' at 167,2104
+-rw-r--r-- 1 runner runner 210533 Dec 12 00:36 ci-evidence/screenshots/02-verdict.png
+PASS: verdict — the number is the picture, n printed, one mark per sleep
+  tap 'text="24 h"' at 669,562
+-rw-r--r-- 1 runner runner 205751 Dec 12 00:36 ci-evidence/screenshots/02b-verdict-24h.png
+  tap '8 h · sleep' at 459,562
+PASS: horizons 1/4/8/24 are the same instrument, sleep is the star
+-rw-r--r-- 1 runner runner 231735 Dec 12 00:36 ci-evidence/screenshots/03-verdict-lines.png
+-rw-r--r-- 1 runner runner 231794 Dec 12 00:36 ci-evidence/screenshots/03b-verdict-control.png
+PASS: everyone's -10% against this coin's own line, SOL on the same scale
+  tap 'Watch a night' at 540,1932
+-rw-r--r-- 1 runner runner 119545 Dec 12 00:36 ci-evidence/screenshots/04-replay-midnight.png
+PASS: replay running — clock, staircase, grey line and lamp line
+-rw-r--r-- 1 runner runner 117257 Dec 12 00:36 ci-evidence/screenshots/05-replay-morning.png
+-rw-r--r-- 1 runner runner 164929 Dec 12 00:37 ci-evidence/screenshots/06-replay-summary.png
+PASS: 8 hours in 8 seconds, with the night's own numbers under it
+SCREENRECORD: 539491 bytes pulled from the emulator
+  tap 'Set tonight's line' at 540,1758
+  slider now: -54% (attempt 1)
+  slider now: -7% (drag attempt 1)
+  slider now: -7% (attempt 2)
+  slider now: -2% (drag attempt 2)
+-rw-r--r-- 1 runner runner 211745 Dec 12 00:37 ci-evidence/screenshots/07-line.png
+PASS: the slider sentence is counted history under the thumb (shallow line: -2%)
+  tap 'text="Connect with Seeker"' at 540,1973
+-rw-r--r-- 1 runner runner 134951 Dec 12 00:38 ci-evidence/screenshots/08-wallet-authorize.png
+  tap 'id/btn_authorize"' at 208,1009
+PASS: connect bound an account — text="Connected: 7RwR…AcEf"
+  tap 'text="Sign tonight's rules"' at 540,2057
+-rw-r--r-- 1 runner runner 126987 Dec 12 00:38 ci-evidence/screenshots/09-wallet-sign.png
+  tap 'id/btn_authorize"' at 208,664
+-rw-r--r-- 1 runner runner 232542 Dec 12 00:38 ci-evidence/screenshots/10-signed.png
+PASS: tonight's rules signed in the wallet, ed25519 verified in the app, words checked byte for byte
+SCREENRECORD-WALLET: 1877272 bytes pulled from the emulator
+  tap 'text="Start the night guard"' at 540,1816
+-rw-r--r-- 1 runner runner 253827 Dec 12 00:39 ci-evidence/screenshots/11-guard.png
+PASS: guard armed with a snapshot of the exact pool
+  tap 'text="Morning"' at 879,2208
+-rw-r--r-- 1 runner runner 253082 Dec 12 00:39 ci-evidence/screenshots/12-morning-log.png
+PASS: WorkManager check ran, pool mint proved, log written, nobody woken for a normal night
+  tap 'text="Guard"' at 540,2208
+  tap 'text="Check now"' at 540,1706
+PASS: the guard woke — one notification for the episode, then silence
+NOTE: the title is not in dumpsys notification on this build (run 19) — the shade below is the proof
+-rw-r--r-- 1 runner runner 265565 Dec 12 00:42 ci-evidence/screenshots/12a-guard-woken.png
+-rw-r--r-- 1 runner runner 160430 Dec 12 00:42 ci-evidence/screenshots/12b-notification-shade.png
+PASS: notification visible in the shade (12b-notification-shade.png)
+  tap 'text="QEPE is below your line"' at 587,727
+NOTE: notification tap did not land on the night screen — shade + dumpsys stand
+  tap 'text="Morning"' at 879,2208
+-rw-r--r-- 1 runner runner 235450 Dec 12 00:42 ci-evidence/screenshots/12d-morning-log-wake.png
+PASS: wake entry in the log — one notification for the episode, then silence
+  tap 'Fetch this morning's verdict' at 540,1493
+-rw-r--r-- 1 runner runner 240291 Dec 12 00:42 ci-evidence/screenshots/13-morning-report.png
+PASS: morning report — the pact against the candles
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+-rw-r--r-- 1 runner runner 198586 Dec 12 00:42 ci-evidence/screenshots/14-too-few.png
+-rw-r--r-- 1 runner runner 224716 Dec 12 00:43 ci-evidence/screenshots/15-refusal.png
+PASS: share intent extracted the mint, and 4 sleeps were refused a line in words
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+-rw-r--r-- 1 runner runner 224492 Dec 12 00:43 ci-evidence/screenshots/16-ticker-refused.png
+PASS: a ticker is refused, with the reason
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+-rw-r--r-- 1 runner runner 186245 Dec 12 00:43 ci-evidence/screenshots/17-offline-stored.png
+PASS: backend gone, stored verdict opened with its date on it
+  tap 'text="How this is measured"' at 540,1995
+-rw-r--r-- 1 runner runner 268155 Dec 12 00:44 ci-evidence/screenshots/18-method.png
+-rw-r--r-- 1 runner runner 268155 Dec 12 00:44 ci-evidence/screenshots/19-method-wicks.png
+PASS: method printed with the candles that were thrown away
+PASS: no fatal exceptions
+=== PRODUCT FLOW GREEN: tonight, verdict, replay, line, signed pact, guard, wake notification, morning, refusal, offline ===

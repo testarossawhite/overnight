@@ -1,0 +1,12 @@
+dated fixtures on :8787 (captured 2026-12-11)
+2026-12-12T00:35:36.894Z GET /api/health
+2026-12-12T00:35:36.964Z GET /api/health
+2026-12-12T00:35:47.472Z GET /api/examples
+2026-12-12T00:35:58.911Z GET /api/check?mint=A5uLjxNRJEJeR7gUGYGJJePXkFC6Wijq7neJnh3s5AaL
+2026-12-12T00:39:10.203Z GET /api/price?pool=ctAdHpqLb6XFdKMjhKHRnv28uP6pe3f66ABUDv7CKhG
+2026-12-12T00:39:10.735Z GET /api/price?pool=ctAdHpqLb6XFdKMjhKHRnv28uP6pe3f66ABUDv7CKhG
+2026-12-12T00:39:10.741Z GET /api/price?pool=ctAdHpqLb6XFdKMjhKHRnv28uP6pe3f66ABUDv7CKhG
+2026-12-12T00:42:01.668Z GET /api/price?pool=ctAdHpqLb6XFdKMjhKHRnv28uP6pe3f66ABUDv7CKhG
+2026-12-12T00:42:01.670Z price: serving later observation for ctAdHpqLb6XFdKMjhKHRnv28uP6pe3f66ABUDv7CKhG
+2026-12-12T00:42:51.781Z GET /api/check?mint=A5uLjxNRJEJeR7gUGYGJJePXkFC6Wijq7neJnh3s5AaL
+2026-12-12T00:42:56.189Z GET /api/check?mint=BbYjj2mdcWfs7iy5xYhVwhifYAVKk5tg6rD8spTofWdH

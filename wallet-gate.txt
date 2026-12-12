@@ -1,0 +1,44 @@
+PASS: dated fixture server up (real backend answers, 2026-12-11)
+=== Overnight product flow (minified CI twin + official Fake Wallet) ===
+emulator: sdk=34 model=Android SDK built for x86_64 abi=x86_64
+release apk: app/build/outputs/apk/release/app-release.apk (1436886 bytes)
+ci apk: app/build/outputs/apk/ci/app-ci.apk (1436910 bytes)
+fakewallet: v2.1.1 fakewallet-v1-debug.apk (12305835 bytes)
+    primaryCpuAbi=x86_64
+    versionCode=1 minSdk=26 targetSdk=37
+    versionName=1.0
+release cold start:
+Status: ok
+TotalTime: 1678
+WaitTime: 1682
+PASS: release APK installs and cold-starts to Tonight
+  [8] provider ProviderId{user:0, app:10142, cmp:ComponentInfo{com.testarossa.overnight/com.testarossa.overnight.OvernightWidget}}
+ci cold start:
+Status: ok
+TotalTime: 1266
+WaitTime: 1277
+PASS: Tonight — live examples by rule, no token list, no wallet needed
+PASS: verdict — the number is the picture, n printed, one mark per sleep
+PASS: horizons 1/4/8/24 are the same instrument, sleep is the star
+PASS: everyone's -10% against this coin's own line, SOL on the same scale
+PASS: replay running — clock, staircase, grey line and lamp line
+PASS: 8 hours in 8 seconds, with the night's own numbers under it
+SCREENRECORD: 539491 bytes pulled from the emulator
+PASS: the slider sentence is counted history under the thumb (shallow line: -2%)
+PASS: connect bound an account — text="Connected: 7RwR…AcEf"
+PASS: tonight's rules signed in the wallet, ed25519 verified in the app, words checked byte for byte
+SCREENRECORD-WALLET: 1877272 bytes pulled from the emulator
+PASS: guard armed with a snapshot of the exact pool
+PASS: WorkManager check ran, pool mint proved, log written, nobody woken for a normal night
+PASS: the guard woke — one notification for the episode, then silence
+NOTE: the title is not in dumpsys notification on this build (run 19) — the shade below is the proof
+PASS: notification visible in the shade (12b-notification-shade.png)
+NOTE: notification tap did not land on the night screen — shade + dumpsys stand
+PASS: wake entry in the log — one notification for the episode, then silence
+PASS: morning report — the pact against the candles
+PASS: share intent extracted the mint, and 4 sleeps were refused a line in words
+PASS: a ticker is refused, with the reason
+PASS: backend gone, stored verdict opened with its date on it
+PASS: method printed with the candles that were thrown away
+PASS: no fatal exceptions
+=== PRODUCT FLOW GREEN: tonight, verdict, replay, line, signed pact, guard, wake notification, morning, refusal, offline ===
