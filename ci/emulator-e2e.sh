@@ -351,7 +351,10 @@ if [ "$CALM" = 1 ]; then
   tap 'text="Guard"' || die "Guard tab not tappable"
   wait_for 'is being watched' 20 || die "back on the guard screen failed"
   while [ $((SECONDS - ARM_AT)) -lt 160 ]; do sleep 5; done
-  tap 'text="Check now"' || die "Check now button not tappable"
+  # Run 18 died here with plain tap: the button sits below the fold on the
+  # Guard screen and uiautomator only dumps nodes that intersect the visible
+  # window, so it is not in the tree at all until the column is scrolled.
+  tap_reveal 'text="Check now"' 6 || die "Check now button not tappable"
 else
   # The wake already happened: go to the guard screen for the photograph.
   tap 'text="Guard"' || die "Guard tab not tappable"
